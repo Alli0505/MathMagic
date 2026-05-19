@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mathmagic.domain.model.HighScore
+import com.mathmagic.presentation.components.CoachCard
 import com.mathmagic.presentation.components.MagicBackground
 import com.mathmagic.presentation.theme.*
 
@@ -58,7 +59,7 @@ fun ResultScreen(
     onHome: () -> Unit,
     viewModel: ResultViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(modeId, difficulty, points) { viewModel.load(modeId, difficulty, points) }
+    LaunchedEffect(modeId, difficulty, points) { viewModel.load(modeId, difficulty, points, score, total) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val pct = score.toFloat() / total
@@ -151,6 +152,12 @@ fun ResultScreen(
                         }
                     }
                 }
+
+                // AI Coach card
+                CoachCard(
+                    message = state.coachMessage,
+                    isLoading = state.isLoadingCoach,
+                )
 
                 // Buttons
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

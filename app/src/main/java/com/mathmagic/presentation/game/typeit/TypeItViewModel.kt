@@ -6,7 +6,9 @@ import com.mathmagic.domain.generator.QuestionGenerator
 import com.mathmagic.domain.model.Difficulty
 import com.mathmagic.domain.model.GameMode
 import com.mathmagic.domain.model.HighScore
+import com.mathmagic.domain.usecase.GetHintUseCase
 import com.mathmagic.domain.usecase.SaveHighScoreUseCase
+import com.mathmagic.domain.usecase.UpdateTopicAccuracyUseCase
 import com.mathmagic.presentation.game.classic.AnswerState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -35,6 +37,8 @@ data class TypeItUiState(
     val timerSeconds: Int = 22,
     val timerMax: Int = 22,
     val difficulty: Difficulty = Difficulty.EASY,
+    val hint: String? = null,
+    val isLoadingHint: Boolean = false,
 )
 
 sealed class TypeItEvent {
@@ -45,6 +49,8 @@ sealed class TypeItEvent {
 class TypeItViewModel @Inject constructor(
     private val generator: QuestionGenerator,
     private val saveHighScore: SaveHighScoreUseCase,
+    private val getHint: GetHintUseCase,
+    private val updateTopicAccuracy: UpdateTopicAccuracyUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TypeItUiState())
@@ -91,7 +97,19 @@ class TypeItViewModel @Inject constructor(
                 feedback = fb,
             )
         }
-        viewModelScope.launch { delay(1600); advance() }
+
+        viewModelScope.launch { updateTopicAccuracy("typeit", correct) }
+
+        if (correct) {
+            viewModelScope.launch { delay(1600); advance() }
+        } else {
+            viewModelScope.launch {
+                _state.update { it.copy(isLoadingHint = true) }
+                val hintText = getHint(s.questionText, s.correctAnswer)
+                _state.update { it.copy(hint = hintText, isLoadingHint = false) }
+            }
+            viewModelScope.launch { delay(3500); advance() }
+        }
     }
 
     private fun startTimer() {
@@ -112,14 +130,20 @@ class TypeItViewModel @Inject constructor(
         val s = _state.value
         if (s.answerState != AnswerState.IDLE) return
         _state.update { it.copy(answerState = AnswerState.TIMEOUT, streak = 0, feedback = "⏰ Time's up! Answer: ${s.correctAnswer}") }
-        viewModelScope.launch { delay(1600); advance() }
+        viewModelScope.launch { updateTopicAccuracy("typeit", false) }
+        viewModelScope.launch {
+            _state.update { it.copy(isLoadingHint = true) }
+            val hintText = getHint(s.questionText, s.correctAnswer)
+            _state.update { it.copy(hint = hintText, isLoadingHint = false) }
+        }
+        viewModelScope.launch { delay(3500); advance() }
     }
 
     private fun advance() {
         val s = _state.value
         val next = s.questionNumber + 1
         if (next >= s.total) { finish(); return }
-        _state.update { it.copy(questionNumber = next, answerState = AnswerState.IDLE, inputValue = "", feedback = "") }
+        _state.update { it.copy(questionNumber = next, answerState = AnswerState.IDLE, inputValue = "", feedback = "", hint = null, isLoadingHint = false) }
         nextQuestion()
     }
 

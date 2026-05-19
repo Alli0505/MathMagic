@@ -7,7 +7,9 @@ import com.mathmagic.domain.model.Difficulty
 import com.mathmagic.domain.model.GameMode
 import com.mathmagic.domain.model.HighScore
 import com.mathmagic.domain.model.Question
+import com.mathmagic.domain.usecase.GetHintUseCase
 import com.mathmagic.domain.usecase.SaveHighScoreUseCase
+import com.mathmagic.domain.usecase.UpdateTopicAccuracyUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -36,6 +38,8 @@ data class ClassicUiState(
     val timerSeconds: Int = 22,
     val timerMax: Int = 22,
     val difficulty: Difficulty = Difficulty.EASY,
+    val hint: String? = null,
+    val isLoadingHint: Boolean = false,
 )
 
 sealed class ClassicEvent {
@@ -48,6 +52,8 @@ sealed class ClassicEvent {
 class ClassicGameViewModel @Inject constructor(
     private val generator: QuestionGenerator,
     private val saveHighScore: SaveHighScoreUseCase,
+    private val getHint: GetHintUseCase,
+    private val updateTopicAccuracy: UpdateTopicAccuracyUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ClassicUiState())
@@ -86,10 +92,28 @@ class ClassicGameViewModel @Inject constructor(
                 feedback = fb,
             )
         }
+
+        // Record topic accuracy (fire and forget)
+        viewModelScope.launch { updateTopicAccuracy(mode.id, correct) }
+
         if (correct) {
-            viewModelScope.launch { _events.emit(ClassicEvent.ShowConfetti); _events.emit(ClassicEvent.ShowFloatScore) }
+            viewModelScope.launch {
+                _events.emit(ClassicEvent.ShowConfetti)
+                _events.emit(ClassicEvent.ShowFloatScore)
+            }
+            viewModelScope.launch { delay(1500); advance() }
+        } else {
+            // Fetch AI hint while the wrong-answer feedback is visible
+            viewModelScope.launch {
+                _state.update { it.copy(isLoadingHint = true) }
+                val hintText = getHint(
+                    s.question.text ?: s.question.label,
+                    s.question.answer,
+                )
+                _state.update { it.copy(hint = hintText, isLoadingHint = false) }
+            }
+            viewModelScope.launch { delay(3500); advance() }
         }
-        viewModelScope.launch { delay(1500); advance() }
     }
 
     private fun startTimer() {
@@ -111,7 +135,16 @@ class ClassicGameViewModel @Inject constructor(
         val s = _state.value
         if (s.answerState != AnswerState.IDLE) return
         _state.update { it.copy(answerState = AnswerState.TIMEOUT, streak = 0, feedback = "⏰ Time's up! Answer: ${s.question?.answer}") }
-        viewModelScope.launch { delay(1500); advance() }
+        viewModelScope.launch { updateTopicAccuracy(mode.id, false) }
+        viewModelScope.launch {
+            _state.update { it.copy(isLoadingHint = true) }
+            val hintText = getHint(
+                s.question?.text ?: s.question?.label ?: "",
+                s.question?.answer ?: "",
+            )
+            _state.update { it.copy(hint = hintText, isLoadingHint = false) }
+        }
+        viewModelScope.launch { delay(3500); advance() }
     }
 
     private fun advance() {
@@ -121,7 +154,7 @@ class ClassicGameViewModel @Inject constructor(
             finish()
             return
         }
-        _state.update { it.copy(questionNumber = next, answerState = AnswerState.IDLE, selectedOption = null, feedback = "") }
+        _state.update { it.copy(questionNumber = next, answerState = AnswerState.IDLE, selectedOption = null, feedback = "", hint = null, isLoadingHint = false) }
         nextQuestion()
     }
 
