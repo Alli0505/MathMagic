@@ -86,6 +86,10 @@ fun TypeItScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(text = state.feedback, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (state.answerState == AnswerState.CORRECT) Green400 else Red400, textAlign = TextAlign.Center)
             }
+            if (state.answerState == AnswerState.WRONG || state.answerState == AnswerState.TIMEOUT) {
+                Spacer(modifier = Modifier.height(6.dp))
+                HintCard(hint = state.hint, isLoading = state.isLoadingHint)
+            }
         }
     }
 }

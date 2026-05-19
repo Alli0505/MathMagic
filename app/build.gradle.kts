@@ -16,11 +16,14 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        val anthropicKey = project.findProperty("ANTHROPIC_API_KEY") as String? ?: ""
+        buildConfigField("String", "ANTHROPIC_API_KEY", "\"$anthropicKey\"")
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -39,6 +42,15 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/DEPENDENCIES"
+            excludes += "/META-INF/INDEX.LIST"
+        }
     }
 }
 
@@ -63,4 +75,5 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.splashscreen)
     debugImplementation(libs.androidx.ui.tooling)
+    implementation(libs.anthropic.java)
 }

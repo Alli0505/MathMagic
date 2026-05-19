@@ -112,6 +112,12 @@ fun ClassicGameScreen(
                     textAlign = TextAlign.Center,
                 )
             }
+
+            // AI Hint (shown after wrong answer / timeout)
+            if (state.answerState == AnswerState.WRONG || state.answerState == AnswerState.TIMEOUT) {
+                Spacer(modifier = Modifier.height(6.dp))
+                HintCard(hint = state.hint, isLoading = state.isLoadingHint)
+            }
         }
     }
 }

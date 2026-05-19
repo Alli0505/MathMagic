@@ -1,6 +1,12 @@
 package com.mathmagic.presentation.components
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -177,6 +183,88 @@ fun NumpadKey(
 }
 
 enum class NumpadKeyStyle { Normal, Delete, Submit, Fraction }
+
+@Composable
+fun HintCard(hint: String?, isLoading: Boolean, modifier: Modifier = Modifier) {
+    if (!isLoading && hint == null) return
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0x1A6366F1))
+            .border(1.dp, Color(0xFF6366F1).copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = "💡 MathMagic Hint",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF818CF8),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        if (isLoading) {
+            val pulse by rememberInfiniteTransition(label = "hint_pulse").animateFloat(
+                initialValue = 0.4f, targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+                label = "hint_alpha",
+            )
+            Text(
+                text = "Thinking of a hint for you...",
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = pulse),
+                fontWeight = FontWeight.Medium,
+            )
+        } else if (hint != null) {
+            Text(
+                text = hint,
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.9f),
+                lineHeight = 19.sp,
+            )
+        }
+    }
+}
+
+@Composable
+fun CoachCard(message: String?, isLoading: Boolean, modifier: Modifier = Modifier) {
+    if (!isLoading && message == null) return
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0x1A10B981))
+            .border(1.dp, Color(0xFF10B981).copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(
+            text = "🤖 Coach MathBot",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF34D399),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        if (isLoading) {
+            val pulse by rememberInfiniteTransition(label = "coach_pulse").animateFloat(
+                initialValue = 0.4f, targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+                label = "coach_alpha",
+            )
+            Text(
+                text = "Preparing your personalized coaching...",
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = pulse),
+                fontWeight = FontWeight.Medium,
+            )
+        } else if (message != null) {
+            Text(
+                text = message,
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.9f),
+                lineHeight = 20.sp,
+            )
+        }
+    }
+}
 
 @Composable
 fun NumpadDisplay(value: String, state: InputState, modifier: Modifier = Modifier) {
